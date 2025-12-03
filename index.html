@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Budget Management System</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; background:#f7f9fd; padding:20px; }
+    .container { max-width:760px; margin:0 auto; }
+    .row { display:flex; gap:12px; margin-bottom:12px; }
+    .card { background:#fff; padding:14px; border-radius:8px; box-shadow:0 6px 12px rgba(0,0,0,.06); }
+    input[type=number], input[type=text] { padding:8px; width:100%; box-sizing:border-box; border:1px solid #ccc; border-radius:4px; }
+    button { padding:8px 12px; border:none; border-radius:6px; cursor:pointer; background:#db420f; color:#fff; }
+    .small-btn { background:transparent; color:#db420f; border:1px solid #db420f; padding:6px 8px; }
+    .list { margin-top:14px; }
+    .list-item { display:flex; justify-content:space-between; align-items:center; padding:8px; border-left:6px solid #db420f; margin-bottom:8px; border-radius:4px; background:#fff; }
+    .error { color:#ff465a; display:none; margin-top:6px; }
+    .flex-space { display:flex; justify-content:space-between; gap:12px; }
+    .output { background:#db420f; color:#fff; padding:12px; border-radius:6px; display:flex; gap:12px; justify-content:space-around; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>BUDJET MANAGEMENT SYSTEM</h1>
+
+    <div class="card">
+      <h3>Set Budget</h3>
+      <div class="row">
+        <input id="total-amount" type="number" placeholder="Enter total amount" min="0" />
+        <button id="total-amount-button">Set Budget</button>
+      </div>
+      <p id="budget-error" class="error">Value cannot be empty or negative</p>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h3>Add Expense</h3>
+      <div class="row">
+        <input id="product-title" type="text" placeholder="Expense title" />
+        <input id="user-amount" type="number" placeholder="Cost" min="0" />
+        <button id="check-amount">Add</button>
+      </div>
+      <p id="expense-error" class="error">Please provide both title and positive cost</p>
+    </div>
+
+    <div class="output card">
+      <div><div>Total Budget</div><strong id="amount">0</strong></div>
+      <div><div>Expenses</div><strong id="expenditure-value">0</strong></div>
+      <div><div>Balance</div><strong id="balance-amount">0</strong></div>
+    </div>
+
+    <div class="card list">
+      <h3>Expenses List</h3>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script>
+    const totalAmount = document.getElementById("total-amount");
+    const userAmount = document.getElementById("user-amount");
+    const checkAmountButton = document.getElementById("check-amount");
+    const totalAmountButton = document.getElementById("total-amount-button");
+    const productTitle = document.getElementById("product-title");
+    const budgetError = document.getElementById("budget-error");
+    const expenseError = document.getElementById("expense-error");
+    const amount = document.getElementById("amount");
+    const expenditureValue = document.getElementById("expenditure-value");
+    const balanceValue = document.getElementById("balance-amount");
+    const list = document.getElementById("list");
+
+    let tempAmount = 0;
+
+    const parseNumber = value => {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    totalAmountButton.addEventListener("click", () => {
+      const val = parseNumber(totalAmount.value);
+      if (val <= 0) {
+        budgetError.style.display = "block";
+        return;
+      }
+      budgetError.style.display = "none";
+      tempAmount = val;
+      amount.innerText = tempAmount;
+      const totalExpenses = parseNumber(expenditureValue.innerText);
+      balanceValue.innerText = tempAmount - totalExpenses;
+      totalAmount.value = "";
+    });
+
+    function createListItem(title, cost) {
+      const row = document.createElement("div");
+      row.className = "list-item";
+
+      const left = document.createElement("div");
+      left.innerHTML =
+        `<strong class="product">${escapeHtml(title)}</strong>
+         <div>$<span class="amount">${cost}</span></div>`;
+
+      const actions = document.createElement("div");
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "small-btn";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => {
+        productTitle.value = title;
+        userAmount.value = cost;
+        const curExp = parseNumber(expenditureValue.innerText);
+        expenditureValue.innerText = curExp - cost;
+        balanceValue.innerText = tempAmount - parseNumber(expenditureValue.innerText);
+        row.remove();
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "small-btn";
+      delBtn.style.marginLeft = "8px";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", () => {
+        const curExp = parseNumber(expenditureValue.innerText);
+        expenditureValue.innerText = curExp - cost;
+        balanceValue.innerText = tempAmount - parseNumber(expenditureValue.innerText);
+        row.remove();
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(left);
+      row.appendChild(actions);
+      list.appendChild(row);
+    }
+
+    function escapeHtml(text) {
+      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+      return String(text).replace(/[&<>"']/g, m => map[m]);
+    }
+
+    checkAmountButton.addEventListener("click", () => {
+      expenseError.style.display = "none";
+      const title = productTitle.value.trim();
+      const cost = parseNumber(userAmount.value);
+
+      if (!title || cost <= 0) {
+        expenseError.style.display = "block";
+        return;
+      }
+
+      const curExp = parseNumber(expenditureValue.innerText);
+      expenditureValue.innerText = curExp + cost;
+      balanceValue.innerText = tempAmount - parseNumber(expenditureValue.innerText);
+
+      createListItem(title, cost);
+
+      productTitle.value = "";
+      userAmount.value = "";
+    });
+  </script>
+</body>
+</html>
